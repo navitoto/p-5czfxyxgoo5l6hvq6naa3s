@@ -125,7 +125,7 @@
   window.addEventListener("resize", function () { setTimeout(measureSafe, 60); });
   window.addEventListener("orientationchange", function () { setTimeout(measureSafe, 300); });
   window.addEventListener("load", function () { measureSafe(); setTimeout(measureSafe, 500); });
-  var showSettings = false, VERSION_N = 62, updMsg = "", updMsgAt = 0, updBusy = false;
+  var showSettings = false, VERSION_N = 63, updMsg = "", updMsgAt = 0, updBusy = false;
   function setUpd(m) { updMsg = m; updMsgAt = performance.now(); }
   var updNotice = "";
   try { var uf = localStorage.getItem("orel_upd_from"); if (uf) { localStorage.removeItem("orel_upd_from"); updNotice = (+uf === VERSION_N) ? "הגרסה מעודכנת (" + VERSION_N + ")" : "עודכן לגרסה " + VERSION_N; } } catch (e) {}
@@ -311,7 +311,7 @@
   // ---------- Slang voice clips (decoded after the first unlock, played through the same AudioContext) ----------
   var stBufs = [], STAGE_VOICE_N = 10, overBufs = [], lastOver = -1, OVER_N = 19;
   var flipBufs = [], FLIP_N = 5;
-  var voiceBufs = [], voiceLoading = false, voiceGain = null, lastVoice = -1, lastVoiceAt = -99, VOICE_N = 16, leoCatchBuf = null, comboBuf = null;
+  var voiceBufs = [], voiceLoading = false, voiceGain = null, lastVoice = -1, lastVoiceAt = -99, VOICE_N = 17, leoCatchBuf = null;
   function loadVoices() {
     if (voiceLoading || !ac) return; voiceLoading = true;
     for (var vi = 1; vi <= VOICE_N; vi++) (function (n) {
@@ -339,17 +339,6 @@
     fetch("clips/leocatch.mp3").then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
       ac.decodeAudioData(ab, function (b) { leoCatchBuf = b; }, function () {});
     }).catch(function () {});
-    fetch("clips/combo.mp3").then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
-      ac.decodeAudioData(ab, function (b) { comboBuf = b; }, function () {});
-    }).catch(function () {});
-  }
-  function sayCombo() { // the "Achhhsan" combo line, each time the multiplier goes up; shares the voice cooldown
-    if (!audioRunning() || muted || !comboBuf) return;
-    var t = nowS(); if (t - lastVoiceAt < 4.5) return;
-    lastVoiceAt = t;
-    if (!voiceGain) { voiceGain = ac.createGain(); voiceGain.gain.value = 1.5; voiceGain.connect(master); }
-    var src = ac.createBufferSource(); src.buffer = comboBuf; src.connect(voiceGain); src.start(ac.currentTime + 0.05);
-    if (musicGain) { musicGain.gain.setTargetAtTime(0.2, ac.currentTime, 0.05); setTimeout(function () { if (musicGain && ac) musicGain.gain.setTargetAtTime(0.5, ac.currentTime, 0.25); }, comboBuf.duration * 1000 + 150); }
   }
   function sayLeoCatch() { // the spoken Leo catch line, replaces the random game-over clip when Leo caught you
     if (!audioRunning() || muted || !leoCatchBuf) { sayOver(); return; }
@@ -621,7 +610,7 @@
       var nm = 1 + Math.min(4, Math.floor(chain / 4));
       flipNow = chain >= 8 && chain % 4 === 0;
       if (chain > 0 && chain % 3 === 0 && !flipNow) sayVoice();
-      if (nm > mult) { mult = nm; sfx.combo(mult); sayCombo(); popups.push({ x: player.x, y: player.y - 40, t: 1.0, txt: T.comboLbl + " x" + mult + "!" }); }
+      if (nm > mult) { mult = nm; sfx.combo(mult); popups.push({ x: player.x, y: player.y - 40, t: 1.0, txt: T.comboLbl + " x" + mult + "!" }); }
     } else if (higher && lastLandAt === 0) { chain = 0; }
     else { breakChain(); }
     if (higher) pts += 10 * mult * Math.max(1, gained);
