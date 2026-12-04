@@ -125,7 +125,7 @@
   window.addEventListener("resize", function () { setTimeout(measureSafe, 60); });
   window.addEventListener("orientationchange", function () { setTimeout(measureSafe, 300); });
   window.addEventListener("load", function () { measureSafe(); setTimeout(measureSafe, 500); });
-  var showSettings = false, VERSION_N = 64, updMsg = "", updMsgAt = 0, updBusy = false;
+  var showSettings = false, VERSION_N = 65, updMsg = "", updMsgAt = 0, updBusy = false;
   function setUpd(m) { updMsg = m; updMsgAt = performance.now(); }
   var updNotice = "";
   try { var uf = localStorage.getItem("orel_upd_from"); if (uf) { localStorage.removeItem("orel_upd_from"); updNotice = (+uf === VERSION_N) ? "הגרסה מעודכנת (" + VERSION_N + ")" : "עודכן לגרסה " + VERSION_N; } } catch (e) {}
@@ -628,7 +628,7 @@
       flip = { t: 0, dur: air * 0.86, turns: turns, dir: player.faceDir >= 0 ? 1 : -1 };
       var bonus = 100 * mult * turns; pts += bonus;
       popups.push({ x: player.x, y: player.y - 70, t: 1.4, txt: flipTxt + " +" + bonus });
-      sayFlip();
+      if (chain % 8 === 0) sayFlip(); // acrobatics call only on chains divisible by 8; the flip itself shows every 4
     }
     if (gained >= 2) { comboText = T.combo + gained + "!"; comboUntil = nowS() + 1.2; }
   }
