@@ -125,7 +125,7 @@
   window.addEventListener("resize", function () { setTimeout(measureSafe, 60); });
   window.addEventListener("orientationchange", function () { setTimeout(measureSafe, 300); });
   window.addEventListener("load", function () { measureSafe(); setTimeout(measureSafe, 500); });
-  var showSettings = false, VERSION_N = 67, updMsg = "", updMsgAt = 0, updBusy = false;
+  var showSettings = false, VERSION_N = 68, updMsg = "", updMsgAt = 0, updBusy = false;
   function setUpd(m) { updMsg = m; updMsgAt = performance.now(); }
   var updNotice = "";
   try { var uf = localStorage.getItem("orel_upd_from"); if (uf) { localStorage.removeItem("orel_upd_from"); updNotice = (+uf === VERSION_N) ? "הגרסה מעודכנת (" + VERSION_N + ")" : "עודכן לגרסה " + VERSION_N; } } catch (e) {}
@@ -351,7 +351,7 @@
     if (!voiceGain) { voiceGain = ac.createGain(); voiceGain.gain.value = 1.5; voiceGain.connect(master); }
     var src = ac.createBufferSource(); src.buffer = stBufs[idx]; src.connect(voiceGain); src.start(ac.currentTime + 0.55);
     if (musicGain) { musicGain.gain.setTargetAtTime(0.2, ac.currentTime + 0.5, 0.05); setTimeout(function () { if (musicGain && ac) musicGain.gain.setTargetAtTime(0.5, ac.currentTime, 0.25); }, 550 + stBufs[idx].duration * 1000 + 150); }
-    lastVoiceAt = nowS() + 2.5;
+    lastVoiceAt = nowS() + 0.55 + Math.min(stBufs[idx].duration, 6); // stage announcer also reserves the voice channel until 1s after it ends
   }
   function sayOver() { // game-over line, after the fall sound
     if (!audioRunning() || muted) return;
@@ -361,14 +361,14 @@
     if (!voiceGain) { voiceGain = ac.createGain(); voiceGain.gain.value = 1.5; voiceGain.connect(master); }
     var src = ac.createBufferSource(); src.buffer = overBufs[k]; src.connect(voiceGain); src.start(ac.currentTime + 0.6);
     if (musicGain) { musicGain.gain.setTargetAtTime(0.08, ac.currentTime + 0.5, 0.05); setTimeout(function () { if (musicGain && ac) musicGain.gain.setTargetAtTime(0.22, ac.currentTime, 0.3); }, 600 + overBufs[k].duration * 1000 + 150); }
-    lastVoiceAt = nowS() + 2;
+    lastVoiceAt = nowS() + 0.6 + Math.min(overBufs[k].duration, 6); // game-over line also reserves the voice channel until 1s after it ends
   }
   function sayVoice() {
     if (!audioRunning() || muted) return;
-    var t = nowS(); if (t - lastVoiceAt < 4.5) return;
+    var t = nowS(); if (t - lastVoiceAt < 1) return;
     var ok = []; for (var i = 0; i < voiceBufs.length; i++) if (voiceBufs[i] && i !== lastVoice) ok.push(i);
     if (!ok.length) return;
-    var k = pick(ok); lastVoice = k; lastVoiceAt = t;
+    var k = pick(ok); lastVoice = k; lastVoiceAt = t + Math.min(voiceBufs[k].duration, 6); // cooldown runs 1s from the END of the call (duration capped so a corrupt clip can never block calls)
     if (!voiceGain) { voiceGain = ac.createGain(); voiceGain.gain.value = 1.5; voiceGain.connect(master); }
     var src = ac.createBufferSource(); src.buffer = voiceBufs[k]; src.connect(voiceGain); src.start(ac.currentTime + 0.05);
     if (musicGain) { musicGain.gain.setTargetAtTime(0.2, ac.currentTime, 0.05); setTimeout(function () { if (musicGain && ac) musicGain.gain.setTargetAtTime(0.5, ac.currentTime, 0.25); }, voiceBufs[k].duration * 1000 + 150); }
