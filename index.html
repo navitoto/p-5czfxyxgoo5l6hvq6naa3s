@@ -125,7 +125,7 @@
   window.addEventListener("resize", function () { setTimeout(measureSafe, 60); });
   window.addEventListener("orientationchange", function () { setTimeout(measureSafe, 300); });
   window.addEventListener("load", function () { measureSafe(); setTimeout(measureSafe, 500); });
-  var showSettings = false, VERSION_N = 65, updMsg = "", updMsgAt = 0, updBusy = false;
+  var showSettings = false, VERSION_N = 66, updMsg = "", updMsgAt = 0, updBusy = false;
   function setUpd(m) { updMsg = m; updMsgAt = performance.now(); }
   var updNotice = "";
   try { var uf = localStorage.getItem("orel_upd_from"); if (uf) { localStorage.removeItem("orel_upd_from"); updNotice = (+uf === VERSION_N) ? "הגרסה מעודכנת (" + VERSION_N + ")" : "עודכן לגרסה " + VERSION_N; } } catch (e) {}
@@ -310,8 +310,7 @@
   window.addEventListener("load", makeSndBtn);
   // ---------- Slang voice clips (decoded after the first unlock, played through the same AudioContext) ----------
   var stBufs = [], STAGE_VOICE_N = 10, overBufs = [], lastOver = -1, OVER_N = 19;
-  var flipBufs = [], FLIP_N = 5;
-  var voiceBufs = [], voiceLoading = false, voiceGain = null, lastVoice = -1, lastVoiceAt = -99, VOICE_N = 18, leoCatchBuf = null;
+  var voiceBufs = [], voiceLoading = false, voiceGain = null, lastVoice = -1, lastVoiceAt = -99, VOICE_N = 22, leoCatchBuf = null;
   function loadVoices() {
     if (voiceLoading || !ac) return; voiceLoading = true;
     for (var vi = 1; vi <= VOICE_N; vi++) (function (n) {
@@ -319,10 +318,10 @@
         ac.decodeAudioData(ab, function (b) { voiceBufs[n - 1] = b; }, function () {});
       }).catch(function () {});
     })(vi);
-    for (var fi = 1; fi <= FLIP_N; fi++) (function (n) {
-      if (n === 3) return; // e3 removed from the pool
+    for (var fi = 1; fi <= 5; fi++) (function (n) { // the old flip clips (e3 was removed) joined the single 22-call voice pool in v66
+      if (n === 3) return;
       fetch("clips/e" + n + ".mp3").then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
-        ac.decodeAudioData(ab, function (b) { flipBufs[n - 1] = b; }, function () {});
+        ac.decodeAudioData(ab, function (b) { voiceBufs[17 + (n > 3 ? n - 1 : n)] = b; }, function () {});
       }).catch(function () {});
     })(fi);
     for (var si2 = 1; si2 <= STAGE_VOICE_N; si2++) (function (n) {
@@ -363,16 +362,6 @@
     var src = ac.createBufferSource(); src.buffer = overBufs[k]; src.connect(voiceGain); src.start(ac.currentTime + 0.6);
     if (musicGain) { musicGain.gain.setTargetAtTime(0.08, ac.currentTime + 0.5, 0.05); setTimeout(function () { if (musicGain && ac) musicGain.gain.setTargetAtTime(0.22, ac.currentTime, 0.3); }, 600 + overBufs[k].duration * 1000 + 150); }
     lastVoiceAt = nowS() + 2;
-  }
-  var lastFlipClip = -1;
-  function sayFlip() { // excited clip for acrobatics, always plays (ducks music), respects mute
-    if (!audioRunning() || muted) return;
-    var ok = []; for (var i = 0; i < flipBufs.length; i++) if (flipBufs[i] && i !== lastFlipClip) ok.push(i);
-    if (!ok.length) return;
-    var k = pick(ok); lastFlipClip = k; lastVoiceAt = nowS() + 1.5;
-    if (!voiceGain) { voiceGain = ac.createGain(); voiceGain.gain.value = 1.5; voiceGain.connect(master); }
-    var src = ac.createBufferSource(); src.buffer = flipBufs[k]; src.connect(voiceGain); src.start(ac.currentTime + 0.05);
-    if (musicGain) { musicGain.gain.setTargetAtTime(0.12, ac.currentTime, 0.05); setTimeout(function () { if (musicGain && ac) musicGain.gain.setTargetAtTime(0.5, ac.currentTime, 0.25); }, flipBufs[k].duration * 1000 + 150); }
   }
   function sayVoice() {
     if (!audioRunning() || muted) return;
@@ -628,7 +617,7 @@
       flip = { t: 0, dur: air * 0.86, turns: turns, dir: player.faceDir >= 0 ? 1 : -1 };
       var bonus = 100 * mult * turns; pts += bonus;
       popups.push({ x: player.x, y: player.y - 70, t: 1.4, txt: flipTxt + " +" + bonus });
-      if (chain % 8 === 0) sayFlip(); // acrobatics call only on chains divisible by 8; the flip itself shows every 4
+      if (chain % 8 === 0) sayVoice(); // acrobatics sound (single shared pool since v66) only on chains divisible by 8; the flip itself shows every 4
     }
     if (gained >= 2) { comboText = T.combo + gained + "!"; comboUntil = nowS() + 1.2; }
   }
