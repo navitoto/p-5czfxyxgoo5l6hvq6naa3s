@@ -132,7 +132,7 @@
     if (!anyAPI) { setTiltNote("אין חיישני תנועה במכשיר — נשאר מגע"); return; }
     var finish = function (ok) {
       if (ok) { ctrlTilt = true; tiltBase = null; try { localStorage.setItem("orel_ctrl", "tilt"); } catch (e) {} setTiltNote("מטים את הטלפון ימינה ושמאלה"); }
-      else { ctrlTilt = false; try { localStorage.setItem("orel_ctrl", "touch"); } catch (e) {} setTiltNote("אין הרשאה לחיישנים — נשאר מגע"); }
+      else { ctrlTilt = false; try { localStorage.setItem("orel_ctrl", "touch"); } catch (e) {} setTiltNote("אין הרשאה לחיישנים.\nלהפעלה: הגדרות ← Safari ← תנועה וכיוון"); }
     };
     var needM = typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function";
     var needO = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function";
@@ -153,7 +153,7 @@
   window.addEventListener("resize", function () { setTimeout(measureSafe, 60); });
   window.addEventListener("orientationchange", function () { setTimeout(measureSafe, 300); });
   window.addEventListener("load", function () { measureSafe(); setTimeout(measureSafe, 500); });
-  var showSettings = false, VERSION_N = 71, updMsg = "", updMsgAt = 0, updBusy = false;
+  var showSettings = false, VERSION_N = 72, updMsg = "", updMsgAt = 0, updBusy = false;
   function setUpd(m) { updMsg = m; updMsgAt = performance.now(); }
   var updNotice = "";
   try { var uf = localStorage.getItem("orel_upd_from"); if (uf) { localStorage.removeItem("orel_upd_from"); updNotice = (+uf === VERSION_N) ? "הגרסה מעודכנת (" + VERSION_N + ")" : "עודכן לגרסה " + VERSION_N; } } catch (e) {}
@@ -1213,7 +1213,7 @@
         var cb = diffBtnY(DIFFS.length - 1) + 68;
         ctx.fillStyle = "rgba(255,255,255,0.18)"; rr(W / 2 - 110, cb - 24, 220, 48, 24); ctx.fill();
         ctx.font = "bold 18px Arial"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(ctrlTilt ? "בקרה: הטיה" : "בקרה: מגע", W / 2, cb + 6);
-        if (tiltNote && performance.now() - tiltNoteAt < 4000) { ctx.font = "bold 14px Arial"; outlined(tiltNote, W / 2, cb + 40, "#ffd54f"); }
+        if (tiltNote && performance.now() - tiltNoteAt < 6000) { ctx.font = "bold 14px Arial"; var tlns = tiltNote.split("\n"); for (var tli = 0; tli < tlns.length; tli++) outlined(tlns[tli], W / 2, cb + 34 + tli * 20, "#ffd54f"); }
         var ub = diffBtnY(DIFFS.length - 1) + 134;
         ctx.fillStyle = "rgba(255,255,255,0.18)"; rr(W / 2 - 110, ub - 24, 220, 48, 24); ctx.fill();
         ctx.font = "bold 18px Arial"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("עדכון גרסה", W / 2, ub + 6);
