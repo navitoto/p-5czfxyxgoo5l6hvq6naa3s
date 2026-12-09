@@ -153,7 +153,7 @@
   window.addEventListener("resize", function () { setTimeout(measureSafe, 60); });
   window.addEventListener("orientationchange", function () { setTimeout(measureSafe, 300); });
   window.addEventListener("load", function () { measureSafe(); setTimeout(measureSafe, 500); });
-  var showSettings = false, VERSION_N = 69, updMsg = "", updMsgAt = 0, updBusy = false;
+  var showSettings = false, VERSION_N = 70, updMsg = "", updMsgAt = 0, updBusy = false;
   function setUpd(m) { updMsg = m; updMsgAt = performance.now(); }
   var updNotice = "";
   try { var uf = localStorage.getItem("orel_upd_from"); if (uf) { localStorage.removeItem("orel_upd_from"); updNotice = (+uf === VERSION_N) ? "הגרסה מעודכנת (" + VERSION_N + ")" : "עודכן לגרסה " + VERSION_N; } } catch (e) {}
@@ -340,10 +340,10 @@
   window.addEventListener("load", makeSndBtn);
   // ---------- Slang voice clips (decoded after the first unlock, played through the same AudioContext) ----------
   var stBufs = [], STAGE_VOICE_N = 10, overBufs = [], lastOver = -1, OVER_N = 19;
-  var voiceBufs = [], voiceLoading = false, voiceGain = null, lastVoice = -1, lastVoiceAt = -99, VOICE_N = 22, leoCatchBuf = null;
+  var voiceBufs = [], voiceLoading = false, voiceGain = null, lastVoice = -1, lastVoiceAt = -99, VOICE_N = 23, leoCatchBuf = null;
   function loadVoices() {
     if (voiceLoading || !ac) return; voiceLoading = true;
-    for (var vi = 1; vi <= VOICE_N; vi++) (function (n) {
+    for (var vi = 1; vi <= 19; vi++) (function (n) { // v1-v19 voice clips; v19 is Orel's own recording (added v70)
       fetch("clips/v" + n + ".mp3").then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
         ac.decodeAudioData(ab, function (b) { voiceBufs[n - 1] = b; }, function () {});
       }).catch(function () {});
@@ -351,7 +351,7 @@
     for (var fi = 1; fi <= 5; fi++) (function (n) { // the old flip clips (e3 was removed) joined the single 22-call voice pool in v66
       if (n === 3) return;
       fetch("clips/e" + n + ".mp3").then(function (r) { return r.arrayBuffer(); }).then(function (ab) {
-        ac.decodeAudioData(ab, function (b) { voiceBufs[17 + (n > 3 ? n - 1 : n)] = b; }, function () {});
+        ac.decodeAudioData(ab, function (b) { voiceBufs[18 + (n > 3 ? n - 1 : n)] = b; }, function () {});
       }).catch(function () {});
     })(fi);
     for (var si2 = 1; si2 <= STAGE_VOICE_N; si2++) (function (n) {
