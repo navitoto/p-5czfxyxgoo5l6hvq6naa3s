@@ -115,6 +115,34 @@
     { key: "hard", label: "קשה", wMul: 0.8, gapMul: 1.12, cam: 10.5, combo: 0.85 }
   ];
   var diffIdx = 2; try { var dk = localStorage.getItem("orel_diff"); for (var di0 = 0; di0 < DIFFS.length; di0++) if (DIFFS[di0].key === dk) diffIdx = di0; } catch (e) {}
+  // ---------- Tilt control (v69): optional device-tilt steering, permission requested from the settings toggle tap; falls back to touch when unavailable ----------
+  var ctrlTilt = false; try { ctrlTilt = localStorage.getItem("orel_ctrl") === "tilt"; } catch (e) {}
+  var tiltBase = null, tiltV = 0, tiltLive = false, tiltNote = "", tiltNoteAt = 0;
+  function setTiltNote(m) { tiltNote = m; tiltNoteAt = performance.now(); }
+  window.addEventListener("deviceorientation", function (e) {
+    if (e.gamma === null || e.gamma === undefined) return;
+    tiltLive = true;
+    if (tiltBase === null) tiltBase = e.gamma; // whatever angle the phone is held at becomes neutral
+    var g = e.gamma - tiltBase; if (g > 45) g = 45; else if (g < -45) g = -45;
+    tiltV = g / 22;
+  }, true);
+  function toggleCtrl() {
+    if (ctrlTilt) { ctrlTilt = false; try { localStorage.setItem("orel_ctrl", "touch"); } catch (e) {} return; }
+    var anyAPI = ("DeviceMotionEvent" in window) || ("DeviceOrientationEvent" in window) || ("ondeviceorientation" in window);
+    if (!anyAPI) { setTiltNote("אין חיישני תנועה במכשיר — נשאר מגע"); return; }
+    var finish = function (ok) {
+      if (ok) { ctrlTilt = true; tiltBase = null; try { localStorage.setItem("orel_ctrl", "tilt"); } catch (e) {} setTiltNote("מטים את הטלפון ימינה ושמאלה"); }
+      else { ctrlTilt = false; try { localStorage.setItem("orel_ctrl", "touch"); } catch (e) {} setTiltNote("אין הרשאה לחיישנים — נשאר מגע"); }
+    };
+    var needM = typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function";
+    var needO = typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function";
+    if (needM || needO) { // iOS 13+: must be requested from this tap
+      var ps = [];
+      if (needM) ps.push(DeviceMotionEvent.requestPermission().catch(function () { return "denied"; }));
+      if (needO) ps.push(DeviceOrientationEvent.requestPermission().catch(function () { return "denied"; }));
+      Promise.all(ps).then(function (rs) { finish(rs.every(function (r) { return r === "granted"; })); });
+    } else finish(true);
+  }
   var safeTop = 0;
   function measureSafe() {
     var q = /[?&]safe=(\d+)/.exec(location.search), px = 0;
@@ -125,7 +153,7 @@
   window.addEventListener("resize", function () { setTimeout(measureSafe, 60); });
   window.addEventListener("orientationchange", function () { setTimeout(measureSafe, 300); });
   window.addEventListener("load", function () { measureSafe(); setTimeout(measureSafe, 500); });
-  var showSettings = false, VERSION_N = 68, updMsg = "", updMsgAt = 0, updBusy = false;
+  var showSettings = false, VERSION_N = 69, updMsg = "", updMsgAt = 0, updBusy = false;
   function setUpd(m) { updMsg = m; updMsgAt = performance.now(); }
   var updNotice = "";
   try { var uf = localStorage.getItem("orel_upd_from"); if (uf) { localStorage.removeItem("orel_upd_from"); updNotice = (+uf === VERSION_N) ? "הגרסה מעודכנת (" + VERSION_N + ")" : "עודכן לגרסה " + VERSION_N; } } catch (e) {}
@@ -199,6 +227,7 @@
   }
 
   function reset() {
+    tiltBase = null; // the way the phone is held right now becomes neutral for tilt control
     startY = 0; restIdx = 0; platforms = []; particles = []; popups = [];
     var ground = { x: 0, y: 0, w: W, h: 14, stage: 0, dog: false, item: null };
     platforms.push(ground);
@@ -237,8 +266,9 @@
   function diffBtnY(i) { return H * 0.36 + i * 62; }
   function settingsTap(lx, ly) {
     for (var i = 0; i < DIFFS.length; i++) if (Math.abs(lx - W / 2) < 110 && Math.abs(ly - diffBtnY(i)) < 30) { diffIdx = i; try { localStorage.setItem("orel_diff", DIFFS[i].key); } catch (e) {} if (state === STATE_START) reset(); return; }
-    if (Math.abs(lx - W / 2) < 90 && Math.abs(ly - (diffBtnY(DIFFS.length - 1) + 140)) < 32) showSettings = false;
-    else if (Math.abs(lx - W / 2) < 110 && Math.abs(ly - (diffBtnY(DIFFS.length - 1) + 76)) < 32) checkUpdate();
+    if (Math.abs(lx - W / 2) < 90 && Math.abs(ly - (diffBtnY(DIFFS.length - 1) + 196)) < 32) showSettings = false;
+    else if (Math.abs(lx - W / 2) < 110 && Math.abs(ly - (diffBtnY(DIFFS.length - 1) + 134)) < 32) checkUpdate();
+    else if (Math.abs(lx - W / 2) < 110 && Math.abs(ly - (diffBtnY(DIFFS.length - 1) + 68)) < 28) toggleCtrl();
   }
   canvas.addEventListener("pointerdown", function (e) {
     e.preventDefault(); audioInit();
@@ -510,7 +540,13 @@
 
   function step(dt) {
     var mL = held.left > 0 || keys.left, mR = held.right > 0 || keys.right;
-    if (mL && !mR) { player.vx = Math.max(player.vx - MOVE_ACCEL * dt, -MAX_RUN); player.faceDir = -1; }
+    if (ctrlTilt && tiltLive) { // tilt steering: speed follows the tilt angle; falls back to touch when no sensor events arrive
+      var tv = tiltV; if (tv > 1) tv = 1; else if (tv < -1) tv = -1;
+      var dz = 0.07; if (Math.abs(tv) <= dz) tv = 0; else tv = (tv - (tv > 0 ? dz : -dz)) / (1 - dz);
+      var tvx = tv * MAX_RUN;
+      player.vx += (tvx - player.vx) * Math.min(1, dt * 10);
+      if (Math.abs(player.vx) > 12) player.faceDir = player.vx > 0 ? 1 : -1;
+    } else if (mL && !mR) { player.vx = Math.max(player.vx - MOVE_ACCEL * dt, -MAX_RUN); player.faceDir = -1; }
     else if (mR && !mL) { player.vx = Math.min(player.vx + MOVE_ACCEL * dt, MAX_RUN); player.faceDir = 1; }
     else { var f = FRICTION * dt; if (Math.abs(player.vx) <= f) player.vx = 0; else player.vx -= Math.sign(player.vx) * f; }
     player.vy += GRAVITY * dt; player.x += player.vx * dt; player.y += player.vy * dt;
@@ -1174,10 +1210,14 @@
           ctx.fillStyle = sel ? "#ffd54f" : "rgba(255,255,255,0.18)"; rr(W / 2 - 110, by2 - 24, 220, 48, 24); ctx.fill();
           ctx.font = "bold 20px Arial"; ctx.fillStyle = sel ? "#3b2a10" : "#fff"; ctx.textAlign = "center"; ctx.fillText(DIFFS[di].label, W / 2, by2 + 7);
         }
-        var ub = diffBtnY(DIFFS.length - 1) + 76;
+        var cb = diffBtnY(DIFFS.length - 1) + 68;
+        ctx.fillStyle = "rgba(255,255,255,0.18)"; rr(W / 2 - 110, cb - 24, 220, 48, 24); ctx.fill();
+        ctx.font = "bold 18px Arial"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText(ctrlTilt ? "בקרה: הטיה" : "בקרה: מגע", W / 2, cb + 6);
+        if (tiltNote && performance.now() - tiltNoteAt < 4000) { ctx.font = "bold 14px Arial"; outlined(tiltNote, W / 2, cb + 40, "#ffd54f"); }
+        var ub = diffBtnY(DIFFS.length - 1) + 134;
         ctx.fillStyle = "rgba(255,255,255,0.18)"; rr(W / 2 - 110, ub - 24, 220, 48, 24); ctx.fill();
         ctx.font = "bold 18px Arial"; ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.fillText("עדכון גרסה", W / 2, ub + 6);
-        var bk = diffBtnY(DIFFS.length - 1) + 140;
+        var bk = diffBtnY(DIFFS.length - 1) + 196;
         ctx.fillStyle = "rgba(255,255,255,0.28)"; rr(W / 2 - 90, bk - 24, 180, 48, 24); ctx.fill();
         ctx.font = "bold 18px Arial"; ctx.fillStyle = "#fff"; ctx.fillText("חזרה", W / 2, bk + 6);
         ctx.font = "14px Arial"; ctx.fillStyle = "#ffe9cf"; ctx.fillText("גרסה: " + VERSION_N, W / 2, bk + 50);
