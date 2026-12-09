@@ -58,7 +58,7 @@
     newBest: "שיא חדש!",
     again: "געי במסך כדי לנסות שוב",
     combo: "קומבו +",
-    springs: { stone: "טיל!", tea: "כוס טפיוקה!", choco: "מרשמלו!", biscuit: "עצם!", fry: "קטשופ!", bag: "חיתול מלוכלך!", catan: "כבשה!", pita: "בייגל חם!", acai: "קערת אסאי!", photo: "מקל סלפי!" },
+    springs: { stone: "טיל!", tea: "כוס טפיוקה!", choco: "Dagman patzim!!", biscuit: "עצם!", fry: "קטשופ!", bag: "חיתול מלוכלך!", catan: "כבשה!", pita: "בייגל חם!", acai: "קערת אסאי!", photo: "מקל סלפי!" },
     leoBark: "הב הב!",
     leoCatch: "ליאו תפס אותך! הב הב!",
     comboLbl: "קומבו",
@@ -153,7 +153,7 @@
   window.addEventListener("resize", function () { setTimeout(measureSafe, 60); });
   window.addEventListener("orientationchange", function () { setTimeout(measureSafe, 300); });
   window.addEventListener("load", function () { measureSafe(); setTimeout(measureSafe, 500); });
-  var showSettings = false, VERSION_N = 70, updMsg = "", updMsgAt = 0, updBusy = false;
+  var showSettings = false, VERSION_N = 71, updMsg = "", updMsgAt = 0, updBusy = false;
   function setUpd(m) { updMsg = m; updMsgAt = performance.now(); }
   var updNotice = "";
   try { var uf = localStorage.getItem("orel_upd_from"); if (uf) { localStorage.removeItem("orel_upd_from"); updNotice = (+uf === VERSION_N) ? "הגרסה מעודכנת (" + VERSION_N + ")" : "עודכן לגרסה " + VERSION_N; } } catch (e) {}
